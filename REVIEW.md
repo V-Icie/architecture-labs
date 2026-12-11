@@ -1,21 +1,14 @@
-# Architecture review
+# Архітектурний аналіз до рефакторингу
 
-> Заповнює студент. Не описуйте лише назву принципу: покажіть причинно-наслідковий зв'язок між кодом, ризиком і виправленням.
+| Принцип | Доказ у стартовому коді | Практичний ризик | Напрям виправлення |
+| --- | --- | --- | --- |
+| Information hiding | src/checkout/CheckoutController.ts:22–28 | Зміна формату Stripe змушує редагувати HTTP-контролер. | Формувати payload усередині Payments. |
+| Dependency direction | src/payments/internal/StripeClient.ts:2,20 | Реалізація платіжного адаптера змінює замовлення побічним ефектом і залежить від внутрішнього коду Orders. | Повертати результат, щоб рішення про стан лишалося за Orders. |
+| Low coupling | src/orders/OrderService.ts:4,29 | Orders потрібно знати конкретний клієнт і формат відповіді для кожного провайдера. | Викликати публічний контракт Payments. |
+| High cohesion | src/orders/mapPaymentStatus.ts:3–6, src/reports/mapPaymentStatus.ts:3–6, src/notifications/mapPaymentStatus.ts:3–6 | Одна зміна статусу потребує трьох синхронних правок, і споживачі можуть розійтися. | Звести нормалізацію в Payments. |
+| Ownership | src/orders/OrderService.ts:16–25 | Правила залишків обходять Inventory, а відмова на пізнішому рядку лишає попередні зміни. | Окремим рефакторингом перенести атомарну перевірку і резервування в Inventory. |
+| Local reasoning | src/shared/calculateTotal.ts:15–21 | Результат залежить від глобальних ставок, а виклик змінює кошик і журнал. | Окремо зробити ставки явними й відділити журналювання. |
 
-| Principle | Evidence (file:line) | Practical risk | Fix |
-|---|---|---|---|
-| _example: Low coupling_ | _delete this example_ | _..._ | _..._ |
+## Прогноз впливу
 
-## Change impact prediction (заповнити до реалізації change request)
-
-**Requirement:**
-
-**Expected files:**
-
-**Modules that should not change:**
-
-## Actual impact (заповнити після реалізації)
-
-**Actual files changed:**
-
-**Difference from prediction and explanation:**
+У межах 60 балів очікую додати публічний сервіс і нормалізацію Payments, прибрати побічний запис в Orders зі Stripe-клієнта, перевести Checkout і Orders на нейтральний контракт, прибрати три дублікати та додати тести. Inventory, база, формула total і формат Checkout API мають зберегти поточну поведінку. Другий адаптер належить до рівня 75.
